@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackjack</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <main class="table">
+    <header class="header">
+      <div>
+        <h1>Blackjack</h1>
+        <p>6-deck shoe • Dealer stands on soft 17</p>
+      </div>
+      <div class="accuracy-panel">
+        <div class="accuracy-item">
+          <span class="label">Book accuracy</span>
+          <strong id="book-accuracy">0.0%</strong>
+        </div>
+        <div class="accuracy-item">
+          <span class="label">Count-aware accuracy</span>
+          <strong id="count-accuracy">0.0%</strong>
+        </div>
+      </div>
+    </header>
+
+    <nav class="screen-toggle" aria-label="Screen selector">
+      <button id="screen-blackjack-btn" class="toggle-btn active" type="button">Blackjack</button>
+      <button id="screen-trainer-btn" class="toggle-btn" type="button">Counting Practice</button>
+    </nav>
+
+    <div id="blackjack-screen" class="screen active">
+      <div class="table-main">
+        <div class="table-col table-left">
+          <section class="hand">
+            <h2>Dealer</h2>
+            <div class="hand-meta">
+              <span id="dealer-total">Total: 0</span>
+              <span id="dealer-upcard">Upcard: --</span>
+            </div>
+            <div id="dealer-hand" class="cards"></div>
+            <div id="dealer-status" class="status"></div>
+          </section>
+
+          <section class="hand">
+            <h2>Player</h2>
+            <div id="player-hands" class="hands"></div>
+          </section>
+
+          <section class="controls">
+            <button id="deal-btn">Deal</button>
+            <button id="hit-btn" disabled>Hit</button>
+            <button id="stand-btn" disabled>Stay</button>
+            <button id="double-btn" disabled>Double</button>
+            <button id="split-btn" disabled>Split</button>
+            <button id="reset-shoe-btn">Reset Shoe</button>
+          </section>
+          <div id="action-hint" class="hint">Tip: press D to deal, H to hit, S to stay.</div>
+
+          <section class="summary">
+            <div class="result-wrap">
+              <div id="result" class="result"></div>
+              <div id="win-loss-float" class="winloss-float" aria-live="polite"></div>
+            </div>
+            <div id="bet-chips" class="bet-chips" aria-hidden="true"></div>
+            <div class="meta">
+              <label class="bet">
+                Bet:
+                <input id="bet-input" type="number" min="5" step="5" value="10" />
+              </label>
+              <div class="quick-bets" aria-label="Quick bet">
+                <button class="chip" data-bet="5" type="button">$5</button>
+                <button class="chip" data-bet="10" type="button">$10</button>
+                <button class="chip" data-bet="25" type="button">$25</button>
+                <button class="chip" data-bet="50" type="button">$50</button>
+                <button class="chip" data-bet="100" type="button">$100</button>
+              </div>
+              <button id="rebet-btn" type="button">Re-bet &amp; Deal</button>
+              <label class="toggle">
+                <input id="auto-deal-toggle" type="checkbox" />
+                Auto deal
+              </label>
+              <span>Bankroll: <strong id="bankroll">0</strong></span>
+              <span>P/L: <strong id="profit-loss">$0</strong></span>
+              <span>Cards left: <strong id="cards-left">0</strong></span>
+              <span>Round: <strong id="round-count">0</strong></span>
+            </div>
+            <div class="meta">
+              <label class="bankroll-input">
+                Set bankroll:
+                <input id="bankroll-input" type="number" min="0" step="10" value="1000" />
+              </label>
+              <button id="bankroll-set-btn" type="button">Apply</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="table-col table-right">
+          <details class="count-panel">
+            <summary>Count &amp; Strategy</summary>
+            <div class="count-panel-body">
+              <div class="count-metrics paired">
+                <div class="metric">
+                  <span class="label">Running Count (RC)</span>
+                  <strong id="running-count">0</strong>
+                </div>
+                <div class="metric">
+                  <span class="label">True Count (TC)</span>
+                  <strong id="true-count">0.0</strong>
+                </div>
+                <div class="metric">
+                  <span class="label">Book move</span>
+                  <strong id="book-move">--</strong>
+                </div>
+                <div class="metric">
+                  <span class="label">Count-aware move</span>
+                  <strong id="count-move">--</strong>
+                </div>
+                <div class="metric">
+                  <span class="label">Recommended bet (TC units)</span>
+                  <strong id="recommended-bet-units">$0</strong>
+                </div>
+                <div class="metric">
+                  <span class="label">Recommended bet (fractional Kelly)</span>
+                  <strong id="recommended-bet-kelly">$0</strong>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="count-details">
+            <summary>Reveal count math</summary>
+            <div class="count-math">
+              <div class="count-math-header">
+                <span>Card</span>
+                <span>Tag</span>
+                <span>RC</span>
+              </div>
+              <div id="count-math-list" class="count-math-list"></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <div id="trainer-screen" class="screen">
+      <section class="trainer">
+        <h2>Card Counting Trainer</h2>
+        <div class="trainer-controls">
+          <label>
+            Mode:
+            <select id="trainer-mode">
+              <option value="practice" selected>Practice</option>
+              <option value="survival">Survival</option>
+            </select>
+          </label>
+          <label>
+            Speed:
+            <select id="trainer-speed">
+              <option value="slow">Slow</option>
+              <option value="medium" selected>Medium</option>
+              <option value="fast">Fast</option>
+            </select>
+          </label>
+          <button id="trainer-start-btn" type="button">Start round</button>
+          <div id="trainer-practice-stats" class="trainer-inline-stats">
+            <span class="trainer-meta">Batch: <strong id="trainer-batch">0</strong></span>
+            <span class="trainer-meta">Accuracy: <strong id="trainer-accuracy">0.0%</strong></span>
+            <span class="trainer-meta">Time: <strong id="trainer-practice-time">0.0s</strong></span>
+          </div>
+        </div>
+        <div id="trainer-survival-panel" class="trainer-survival">
+          <div class="trainer-controls">
+            <span class="trainer-meta">Score: <strong id="trainer-score">0</strong></span>
+            <span class="trainer-meta">Round: <strong id="trainer-round">0</strong></span>
+            <span class="trainer-meta">Time: <strong id="trainer-time">0.0s</strong></span>
+          </div>
+          <p class="trainer-rules">
+            Survival mode: keep the running count with a shrinking timer. Wrong answer or timeout ends the run.
+          </p>
+        </div>
+        <div id="trainer-cards" class="trainer-cards"></div>
+        <div class="trainer-guess">
+          <label>
+            Your running count:
+            <input id="trainer-guess-input" type="number" step="1" />
+          </label>
+          <button id="trainer-submit-btn" type="button" disabled>Submit</button>
+        </div>
+        <div class="trainer-feedback">
+          <span id="trainer-feedback">Start a round to begin.</span>
+          <span>Actual RC: <strong id="trainer-actual">0</strong></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
